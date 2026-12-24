@@ -5,7 +5,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
 import java.util.Random;
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.hamcrest.core.IsNull.notNullValue;
@@ -16,19 +18,16 @@ public class CreateCourierTest {
     private String password;
     private String firstName;
 
-
     @BeforeEach
-    public void setUp(){
+    public void setUp() {
         RestAssured.baseURI = "https://qa-scooter.education-services.ru";
-        login = "courier_" + new Random().nextInt(999);
-        password = "password_" + new Random().nextInt(999);
-        firstName = "firstName_" + new Random().nextInt(999);
-
+        login = "courier_" + new Random().nextInt(9999);
+        password = "password_" + new Random().nextInt(9999);
+        firstName = "firstName_" + new Random().nextInt(9999);
     }
 
-    @Step("Cоздание курьера")
-    public Response createCourier (Courier courier){
-
+    @Step("Создание курьера")
+    public Response createCourier(Courier courier) {
         return given()
                 .header("Content-type", "application/json")
                 .body(courier)
@@ -36,17 +35,16 @@ public class CreateCourierTest {
                 .post("/api/v1/courier");
     }
 
-    @Step ("Удаление курьера")
+    @Step("Удаление курьера")
     public void deleteCourierIfExists() {
-        String id = given()
+        Response loginResponse = given()
                 .header("Content-type", "application/json")
                 .body(new Courier(login, password))
-                .post("/api/v1/courier/login")
-                .then()
-                .extract().path("id");
+                .post("/api/v1/courier/login");
 
-        if (id != null) {
-            given().delete("/api/v1/courier/" + id).then().statusCode(200);
+        if (loginResponse.statusCode() == 200) {
+            Integer id = loginResponse.then().extract().path("id");
+            given().delete("/api/v1/courier/" + id);
         }
     }
 
@@ -71,11 +69,9 @@ public class CreateCourierTest {
                 .body("message", notNullValue());
     }
 
-
-
     @Test
     @DisplayName("Создание курьера без обязательного поля login выдает ошибку")
-    public void createCourierWithoutLoginReturnsError(){
+    public void createCourierWithoutLoginReturnsError() {
         Response response = createCourier(new Courier(null, password, firstName));
 
         response.then()
@@ -88,8 +84,8 @@ public class CreateCourierTest {
     public void createCourierWithExistingLoginReturnsError() {
         createCourier(new Courier(login, password, firstName)).then().statusCode(201);
 
-        String newPassword = "new_password_" + new Random().nextInt(999);
-        String newFirstName = "new_name_" + new Random().nextInt(999);
+        String newPassword = "new_password_" + new Random().nextInt(9999);
+        String newFirstName = "new_name_" + new Random().nextInt(9999);
 
         createCourier(new Courier(login, newPassword, newFirstName))
                 .then()

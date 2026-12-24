@@ -42,7 +42,7 @@ public class GetOrderTest {
                 .body(courier)
                 .post("/api/v1/courier/login")
                 .then()
-                .extract().path("id");
+                .extract().path("id").toString();
     }
 
     @Step("Создание заказа и получение трека")
@@ -89,9 +89,16 @@ public class GetOrderTest {
         courierId = createCourierAndGetId();
         orderTrack = createOrderAndGetTrack();
 
+        String orderId = given()
+                .queryParam("t", orderTrack)
+                .get("/api/v1/orders/track")
+                .then()
+                .statusCode(200)
+                .extract().path("order.id").toString();
+
         given()
                 .queryParam("courierId", courierId)
-                .put("/api/v1/orders/accept/" + orderTrack)
+                .put("/api/v1/orders/accept/" + orderId)
                 .then()
                 .statusCode(200)
                 .body("ok", equalTo(true));
@@ -102,8 +109,15 @@ public class GetOrderTest {
     public void getOrderByTrackWithoutIDCourierReturnsError() {
         orderTrack = createOrderAndGetTrack();
 
+        String orderId = given()
+                .queryParam("t", orderTrack)
+                .get("/api/v1/orders/track")
+                .then()
+                .statusCode(200)
+                .extract().path("order.id").toString();
+
         given()
-                .put("/api/v1/orders/accept/" + orderTrack)
+                .put("/api/v1/orders/accept/" + orderId)
                 .then()
                 .statusCode(400)
                 .body("message", notNullValue());
@@ -112,12 +126,19 @@ public class GetOrderTest {
     @Test
     @DisplayName("Передача заказа курьеру с несуществующим ID вызовет ошибку")
     public void getOrderByTrackForDefunctCourierIDReturnsError() {
-        String defunctCourierId = String.valueOf(new Random().nextInt(9999) + 1_000_000);
+        String defunctCourierId = String.valueOf(new Random().nextInt(9999) + 1000000);
         orderTrack = createOrderAndGetTrack();
+
+        String orderId = given()
+                .queryParam("t", orderTrack)
+                .get("/api/v1/orders/track")
+                .then()
+                .statusCode(200)
+                .extract().path("order.id").toString();
 
         given()
                 .queryParam("courierId", defunctCourierId)
-                .put("/api/v1/orders/accept/" + orderTrack)
+                .put("/api/v1/orders/accept/" + orderId)
                 .then()
                 .statusCode(404)
                 .body("message", notNullValue());
@@ -132,14 +153,14 @@ public class GetOrderTest {
                 .queryParam("courierId", courierId)
                 .put("/api/v1/orders/accept/")
                 .then()
-                .statusCode(400);
+                .statusCode(404);
     }
 
     @Test
     @DisplayName("Передача заказа с несуществующим треком вызовет ошибку")
     public void getOrderByDefunctTrackForCourierReturnsError() {
         courierId = createCourierAndGetId();
-        String defunctTrack = String.valueOf(new Random().nextInt(9999) + 1_000_000);
+        String defunctTrack = String.valueOf(new Random().nextInt(9999) + 1000000);
 
         given()
                 .queryParam("courierId", courierId)

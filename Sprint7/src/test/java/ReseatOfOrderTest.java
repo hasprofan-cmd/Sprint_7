@@ -21,7 +21,7 @@ public class ReseatOfOrderTest {
     }
 
     @Step("Создание заказа и получение трека")
-    private String createOrderAndGetTrack() {
+    public String createOrderAndGetTrack() {
         int pref = new Random().nextInt(9999);
         Order order = new Order(
                 "Иван" + pref,
@@ -68,7 +68,7 @@ public class ReseatOfOrderTest {
     @Test
     @DisplayName("Поиск заказа по несуществующему номеру выдает ошибку")
     public void reseatOfOrderByDefunctTrackReturnsError() {
-        String defunctTrack = String.valueOf(new Random().nextInt(9999) + 1_000_000);
+        String defunctTrack = String.valueOf(new Random().nextInt(9999) + 1000000);
 
         given()
                 .queryParam("t", defunctTrack)

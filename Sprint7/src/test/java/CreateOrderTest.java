@@ -42,16 +42,16 @@ public class CreateOrderTest {
     }
 
     private Order buildOrder(List<String> color) {
-        String pref = String.valueOf(new Random().nextInt(99999));
+        int pref = new Random().nextInt(9999);
         Order order = new Order(
                 "Иван" + pref,
                 "Иванов" + pref,
-                "ул. Ленина",
+                "ул. Ленина, " + pref,
                 "1",
                 "+7999" + pref,
                 1,
                 "2026-12-25",
-                "комментарий"
+                "комментарий " + pref
         );
         order.setColor(color);
         return order;

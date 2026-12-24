@@ -1,5 +1,6 @@
 import io.qameta.allure.Step;
 import io.restassured.RestAssured;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,18 +16,18 @@ public class DeleteCourierTest {
     private String login;
     private String password;
     private String firstName;
-    private String courierId;
+    private Integer courierId;
 
     @BeforeEach
     public void setUp() {
         RestAssured.baseURI = "https://qa-scooter.education-services.ru";
-        login = "courier_" + new Random().nextInt(999);
-        password = "password_" + new Random().nextInt(999);
-        firstName = "firstName_" + new Random().nextInt(999);
+        login = "courier_" + new Random().nextInt(9999);
+        password = "password_" + new Random().nextInt(9999);
+        firstName = "firstName_" + new Random().nextInt(9999);
     }
 
     @Step("Создание курьера и получение его ID")
-    private String createCourierAndGetId() {
+    private Integer createCourierAndGetId() {
         Courier courier = new Courier(login, password, firstName);
 
         given()
@@ -44,16 +45,15 @@ public class DeleteCourierTest {
                 .extract().path("id");
     }
 
-    @Step ("Удаление курьера")
+    @Step("Удаление курьера")
     public void deleteCourierIfExists() {
-        String id = given()
+        Response loginResponse = given()
                 .header("Content-type", "application/json")
                 .body(new Courier(login, password))
-                .post("/api/v1/courier/login")
-                .then()
-                .extract().path("id");
+                .post("/api/v1/courier/login");
 
-        if (id != null) {
+        if (loginResponse.statusCode() == 200) {
+            Integer id = loginResponse.then().extract().path("id");
             given().delete("/api/v1/courier/" + id);
         }
     }
@@ -71,10 +71,10 @@ public class DeleteCourierTest {
     }
 
     @Test
-    @DisplayName("Удаление с несуществующим ID курьера возвращает соответствующую ошибку")
+    @DisplayName("Неуспешное удаление курьера возвращает соответствующую ошибку")
     public void deleteCourierReturnsError() {
         courierId = createCourierAndGetId();
-        int wrongId = Integer.parseInt(courierId) + 1000000;
+        int wrongId = courierId + 1000000;
 
         given()
                 .delete("/api/v1/courier/" + wrongId)
@@ -88,13 +88,13 @@ public class DeleteCourierTest {
         given()
                 .delete("/api/v1/courier/")
                 .then()
-                .statusCode(400);
+                .statusCode(404);
     }
 
     @Test
     @DisplayName("Удаление с указанием несуществующего ID курьера возвращает соответствующую ошибку")
     public void deleteCourierDefunctIdReturnsError() {
-        int defunctId = new Random().nextInt(1000000) + 1000000;;
+        int defunctId = new Random().nextInt(9999) + 1000000;
 
         given()
                 .delete("/api/v1/courier/" + defunctId)

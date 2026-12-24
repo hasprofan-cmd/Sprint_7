@@ -20,7 +20,7 @@ public class LoginCourierTest {
     @BeforeEach
     public void setUp() {
         RestAssured.baseURI = "https://qa-scooter.education-services.ru";
-        int pref = new Random().nextInt(999);
+        int pref = new Random().nextInt(9999);
         login = "courier_" + pref;
         password = "password_" + pref;
         firstName = "firstName_" + pref;
@@ -46,14 +46,10 @@ public class LoginCourierTest {
 
     @Step("Удаление курьера")
     private void deleteCourierIfExists() {
-        String id = given()
-                .header("Content-type", "application/json")
-                .body(new Courier(login, password))
-                .post("/api/v1/courier/login")
-                .then()
-                .extract().path("id");
+        Response response = login(login, password);
 
-        if (id != null) {
+        if (response.statusCode() == 200) {
+            Integer id = response.then().extract().path("id");
             given().delete("/api/v1/courier/" + id);
         }
     }
@@ -92,7 +88,7 @@ public class LoginCourierTest {
     public void loginCourierWithWrongPasswordReturnsError() {
         createCourier();
 
-        String wrongPassword = "new_password_" + new Random().nextInt(999);
+        String wrongPassword = "wrong_password_" + new Random().nextInt(9999);
 
         login(login, wrongPassword)
                 .then()
@@ -103,7 +99,7 @@ public class LoginCourierTest {
     @Test
     @DisplayName("Авторизация под несуществующим пользователем возвращает ошибку")
     public void loginCourierWithDefunctLoginReturnsError() {
-        String defunctLogin = "defunct_" + new Random().nextInt(999);
+        String defunctLogin = "defunct_" + new Random().nextInt(9999);
 
         login(defunctLogin, password)
                 .then()
